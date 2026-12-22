@@ -83,8 +83,11 @@ function writeparam(io::IO, a::BeamBeamParams)
     print(io, "species_strong=Species(\"", nameof(a.species_strong), "\"),")
   end
   for field in fieldnames(typeof(a))
-    field == :species_strong && continue
+    field in (:species_strong, :covariance_strong) && continue
     print(io, String(field), "=", param_repr(getproperty(a, field)), ",")
+  end
+  if !isnothing(a.covariance_strong)
+    print(io, "covariance_strong=", repr(Matrix(a.covariance_strong)), ",")
   end
   return
 end

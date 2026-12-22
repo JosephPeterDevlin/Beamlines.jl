@@ -1,4 +1,4 @@
-@kwdef mutable struct BeamBeamParams{T} <: AbstractParams
+@kwdef mutable struct BeamBeamParams{T,C} <: AbstractParams
   species_strong::Species = Species()
   n_particles_strong::T   = 0f0
   sigma_x_strong::T       = 0f0
@@ -9,13 +9,26 @@
   alpha_x_strong::T       = 0f0
   alpha_y_strong::T       = 0f0
   E_strong::T             = Inf32
-  function BeamBeamParams(species_strong, args...)
-    return new{promote_type(typeof.(args)...)}(species_strong, args...)
+  covariance_strong::C    = nothing
+  function BeamBeamParams(species_strong, n_particles_strong, sigma_x_strong, sigma_y_strong,
+                          sigma_z_strong, beta_x_strong, beta_y_strong, alpha_x_strong,
+                          alpha_y_strong, E_strong, covariance_strong=nothing)
+    args = (n_particles_strong, sigma_x_strong, sigma_y_strong, sigma_z_strong, beta_x_strong,
+            beta_y_strong, alpha_x_strong, alpha_y_strong, E_strong)
+    cov = _covariance_strong(covariance_strong)
+    return new{promote_type(typeof.(args)...),typeof(cov)}(species_strong, args..., cov)
   end
 end
 
+# (immutable, also so that nothing is shared with the matrix it is set from)
+_covariance_strong(cov) = cov # nothing, or a DefExpr of a matrix
+function _covariance_strong(cov::AbstractMatrix)
+  size(cov) == (4, 4) || error(lazy"covariance_strong must be a 4x4 matrix, got a matrix of size $(size(cov))")
+  return SMatrix{4,4}(cov)
+end
+
 Base.eltype(::BeamBeamParams{T}) where {T} = T
-Base.eltype(::Type{BeamBeamParams{T}}) where {T} = T
+Base.eltype(::Type{<:BeamBeamParams{T}}) where {T} = T
 
 isactive(bbp::BeamBeamParams) = (bbp.n_particles_strong != 0)
 
@@ -30,20 +43,31 @@ PROPS(::Type{BeamBeamParams}) = OrderedDict{String,String}(
   "alpha_x_strong"     => "Horizontal `-(dβ/ds)/2` of the strong beam at the interaction point, with `s` the direction of the tracked beam. Default is `0` (waist)",
   "alpha_y_strong"     => "Vertical `-(dβ/ds)/2` of the strong beam at the interaction point, with `s` the direction of the tracked beam. Default is `0` (waist)",
   "E_strong"           => "Total energy of the particles of the strong beam [eV], for the effect of a solenoid (`Ksol` or `Bsol` of the element) on its size. Default is `Inf` (no effect)",
+  "covariance_strong"  => "4x4 covariance matrix of `(x, dx/ds, y, dy/ds)` of the strong beam at the interaction point, with `s` the direction of the tracked beam, for a strong beam with transverse coupling. It replaces `sigma_x_strong`, `sigma_y_strong`, and the `beta`s and `alpha`s, which must not be set. Default is `nothing`",
 )
 
 """
     BeamBeamParams
 
 Defines the strong beam of a weak-strong beam-beam interaction: an ultrarelativistic Gaussian
-bunch that moves in the `-s` direction along the axis of the element, without transverse coupling,
-and is not changed by the tracked (weak) beam. Its center meets the reference particle at the
-element (the interaction point). Its size at `s` from there is
-`σ(s)^2 = σ^2*(1 - 2*α*(s/β) + (1 + α^2)*(s/β)^2)` in each plane (hourglass effect).
+bunch that moves in the `-s` direction along the axis of the element, and is not changed by the tracked (weak) beam. Its center meets the reference particle at the
+element (the interaction point). Its transverse
+distribution is given in one of two ways:
+
+- Without coupling, by the size `σ` in each plane at the interaction point and the Twiss parameters
+  there. The size at `s` is `σ(s)^2 = σ^2*(1 - 2*α*(s/β) + (1 + α^2)*(s/β)^2)` (hourglass effect).
+- In general, by `covariance_strong`, the covariance matrix `Σ` of `(x, dx/ds, y, dy/ds)`. The
+  covariance of e.g. `x` and `y` at `s` is `Σ[1,3] + (Σ[1,4] + Σ[2,3])*s + Σ[2,4]*s^2`: the strong beam
+  can be tilted, and the tilt can change along it. The case without coupling is
+  `Σ = σ^2*[1 -α/β; -α/β (1 + α^2)/β^2]` in each plane.
+
+All of these are in the coordinates `(x, y, s)` of the tracked beam. If the strong beam is known in
+its own coordinates, with `s` along its motion and the same `y`, its `x` and `dy/ds` change sign:
+`Σ = R*Σ_own*R'` with `R = Diagonal([-1, 1, 1, -1])` (and each `α` changes sign).
 
 In a solenoid, the strong beam is also focused and rotated by the field, if its energy `E_strong`
-is set. `β` and `α` are then those of the canonical coordinates, without coupling at the
-interaction point.
+is set. `β`, `α`, and `covariance_strong` are then those of the canonical coordinates (`dx/ds` is the
+canonical momentum over the longitudinal momentum).
 
 An offset, a crossing angle, or a tilt of the strong beam is that of the element (see
 `AlignmentParams`).
@@ -63,5 +87,8 @@ function Base.isapprox(a::BeamBeamParams, b::BeamBeamParams)
          a.beta_y_strong      ≈ b.beta_y_strong &&
          a.alpha_x_strong     ≈ b.alpha_x_strong &&
          a.alpha_y_strong     ≈ b.alpha_y_strong &&
-         a.E_strong           ≈ b.E_strong
+         a.E_strong           ≈ b.E_strong &&
+         (isnothing(a.covariance_strong) || isnothing(b.covariance_strong) ?
+          a.covariance_strong === b.covariance_strong :
+          a.covariance_strong ≈ b.covariance_strong)
 end

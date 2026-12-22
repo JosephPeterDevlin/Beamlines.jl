@@ -133,6 +133,7 @@ const PROPERTIES_MAP = Dict{Symbol,Type{<:AbstractParams}}(
   :alpha_x_strong => BeamBeamParams,
   :alpha_y_strong => BeamBeamParams,
   :E_strong => BeamBeamParams,
+  :covariance_strong => BeamBeamParams,
 )
 
 const PARAMS_MAP = Dict{Symbol,Type{<:AbstractParams}}(

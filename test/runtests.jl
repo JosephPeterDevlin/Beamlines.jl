@@ -3818,6 +3818,35 @@ end
   @test bl2.line[1].BeamBeamParams ≈ bbp
   @test bl2.line[1].tracking_method == BeamBeamKick(order=4, n_steps=10)
 
+  # Covariance matrix
+  cov = [1e-8 1e-9 2e-9 0; 1e-9 1e-9 0 1e-10; 2e-9 0 2e-9 0; 0 1e-10 0 1e-8]
+  ele3 = BeamBeam(species_strong=e, n_particles_strong=1e11, sigma_z_strong=1e-2, covariance_strong=cov)
+  @test isnothing(ele.covariance_strong)
+  @test ele3.covariance_strong == cov && eltype(ele3.BeamBeamParams) == Float64
+  @test deepcopy(ele3.BeamBeamParams) ≈ ele3.BeamBeamParams
+  @test !(ele3.BeamBeamParams ≈ bbp)
+  @test eval(Meta.parse(sprint(Beamlines.writebl, Beamline([ele3]; species_ref=e, pc_ref=1e9)))).line[1].BeamBeamParams ≈ ele3.BeamBeamParams
+  cov_1 = copy(cov)
+  cov[1,1] = 5 # (not shared)
+  @test ele3.covariance_strong == cov_1
+  ele3.covariance_strong = 2*cov_1
+  @test ele3.covariance_strong == 2*cov_1 && ele3.n_particles_strong == 1e11
+  # Deferred: single elements, and the whole matrix
+  k = 3.0
+  mixed = Matrix{Any}(cov_1)
+  mixed[1,1] = DefExpr(() -> k*1e-8)
+  for c in (mixed, DefExpr(() -> k*cov_1))
+    ele3.covariance_strong = c
+    for k_new in (3.0, 4.0)
+      k = k_new
+      m = Beamlines.deval(ele3.BeamBeamParams).covariance_strong
+      @test m[1,1] ≈ k*1e-8 && eltype(m) == Float64
+    end
+  end
+  ele3.covariance_strong = nothing
+  @test isnothing(ele3.covariance_strong)
+  @test_throws "4x4" ele3.covariance_strong = [1 0; 0 1]
+
   # Thin: setting the length to 0 keeps the tracking method
   ele.L = 0
   @test ele.tracking_method == BeamBeamKick(order=4, n_steps=10)
