@@ -122,6 +122,17 @@ const PROPERTIES_MAP = Dict{Symbol,Type{<:AbstractParams}}(
 
   :ignore_params => IgnoreParams,
   :ibs_model => IBSParams,
+
+  :species_strong => BeamBeamParams,
+  :n_particles_strong => BeamBeamParams,
+  :sigma_x_strong => BeamBeamParams,
+  :sigma_y_strong => BeamBeamParams,
+  :sigma_z_strong => BeamBeamParams,
+  :beta_x_strong => BeamBeamParams,
+  :beta_y_strong => BeamBeamParams,
+  :alpha_x_strong => BeamBeamParams,
+  :alpha_y_strong => BeamBeamParams,
+  :E_strong => BeamBeamParams,
 )
 
 const PARAMS_MAP = Dict{Symbol,Type{<:AbstractParams}}(
@@ -141,4 +152,5 @@ const PARAMS_MAP = Dict{Symbol,Type{<:AbstractParams}}(
   :IgnoreParams => IgnoreParams,
   :InitialBeamlineParams => InitialBeamlineParams,
   :IBSParams => IBSParams,
+  :BeamBeamParams => BeamBeamParams,
 )

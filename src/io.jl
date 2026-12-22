@@ -12,7 +12,7 @@ function writebl(io::IO, bl::Beamline)
   c = bl.context
   pgs = [ :UniversalParams, :InitialBeamlineParams, :AlignmentParams, :BendParams, :BMultipoleParams, 
           :PatchParams, :ApertureParams, :MapParams, :RFParams, :FourPotentialParams, :EMultipoleParams, :IgnoreParams,
-          :IBSParams]
+          :IBSParams, :BeamBeamParams]
   println(io, "Beamline([")
   for ele in bl.line
     print(io, " LatElement(")
@@ -74,6 +74,17 @@ function writeparam(io::IO, a::InitialBeamlineParams)
     ref_meaning = refmeaning_to_sym(a.ref_meaning)
     println(io, String(ref_meaning), "=", param_repr(ref), ",")
   catch
+  end
+  return
+end
+
+function writeparam(io::IO, a::BeamBeamParams)
+  if !isnullspecies(a.species_strong)
+    print(io, "species_strong=Species(\"", nameof(a.species_strong), "\"),")
+  end
+  for field in fieldnames(typeof(a))
+    field == :species_strong && continue
+    print(io, String(field), "=", param_repr(getproperty(a, field)), ",")
   end
   return
 end

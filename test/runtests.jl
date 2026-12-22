@@ -3786,3 +3786,42 @@ end
   qc = Beamlines.deepcopy_no_beamline(bl.line[1])
   @test qc.fringe_in == HardEdge(cylindrical_dipole=false, max_bmultipole=4)
 end
+
+@testset "BeamBeamParams, BeamBeamKick" begin
+  e = Species("electron")
+  ele = BeamBeam(species_strong=e, n_particles_strong=1e11, sigma_x_strong=1e-4, sigma_y_strong=1e-5,
+                 sigma_z_strong=1e-2, beta_y_strong=0.05)
+  @test ele.L == 0
+  @test ele.tracking_method == BeamBeamKick(order=4, n_steps=10)
+  @test ele.species_strong == e && ele.sigma_y_strong == 1e-5
+  @test ele.beta_x_strong == Inf && ele.alpha_x_strong == 0 && ele.E_strong == Inf
+  bbp = ele.BeamBeamParams
+  @test eltype(bbp) == Float64
+  @test Beamlines.isactive(bbp) && !Beamlines.isactive(BeamBeamParams())
+  @test deepcopy(bbp) ≈ bbp
+  ele2 = BeamBeam(species_strong=e, n_particles_strong=1e11, sigma_x_strong=1e-4, sigma_y_strong=2e-5,
+                  sigma_z_strong=1e-2, beta_y_strong=0.05)
+  @test !(ele2.BeamBeamParams ≈ bbp)
+  # Changing a parameter to another type; deferred expressions
+  ele2.n_particles_strong = 1im
+  @test ele2.n_particles_strong == 1im && ele2.sigma_y_strong == 2e-5
+  n = 2e11
+  ele2.n_particles_strong = DefExpr{Float64}(() -> n)
+  @test ele2.n_particles_strong == 2e11
+  n = 3e11
+  @test ele2.n_particles_strong == 3e11
+  @test Beamlines.deval(ele2.BeamBeamParams).n_particles_strong == 3e11
+  # Written lattices
+  bl = Beamline([ele]; species_ref=e, pc_ref=1e9)
+  s = sprint(Beamlines.writebl, bl)
+  bl2 = eval(Meta.parse(s))
+  @test bl2.line[1].BeamBeamParams ≈ bbp
+  @test bl2.line[1].tracking_method == BeamBeamKick(order=4, n_steps=10)
+
+  # Thin: setting the length to 0 keeps the tracking method
+  ele.L = 0
+  @test ele.tracking_method == BeamBeamKick(order=4, n_steps=10)
+
+  @test_throws "only supports orders" BeamBeamKick(order=3)
+  @test_throws "n_steps" BeamBeamKick(n_steps=0)
+end

@@ -130,3 +130,35 @@ Base.show(io::IO, tm::SaganCavity) = print(io, "SaganCavity(n_cells=", tm.n_cell
 Fourth order Runge Kutta integrator, not symplectic.
 """
 struct RK4 end
+
+# ========== Beam-beam ===========================
+"""
+    BeamBeamKick(; order=4, n_steps=10)
+
+Explicit symplectic integrator for the weak-strong beam-beam interaction with a Gaussian strong
+beam (`BeamBeamParams`), in a solenoid field if the element has one (`Ksol` or `Bsol`). It
+integrates with `ζ = (s + ct)/2` as the independent variable, in which the particle crosses each
+slice of the strong beam at a fixed `ζ` (J. P. Devlin and G. H. Hoffstaetter, "Higher-order
+explicit symplectic integrators for weak-strong beam-beam simulations"), splitting the motion into
+the exact motion in the solenoid (or drift) and the kicks of the strong beam.
+
+The element is thin (`L = 0`), at the interaction point: the steps are not integrator steps of the
+element (`n_steps` of the element is 1), and no callbacks are executed between them.
+
+## Properties
+- `order`: Order of the integrator, supported are orders 2, 4, 6, 8, and 10 (the optimized
+  schemes, which stay inside the integration region). Default is `4`
+- `n_steps`: Number of steps through the strong beam, of 1, 5, 13, 21, or 35 kicks each for orders
+  2, 4, 6, 8, and 10. Default is `10`
+"""
+struct BeamBeamKick{O,N}
+  order::Int
+  n_steps::Int
+  function BeamBeamKick(order, n_steps)
+    order in (2, 4, 6, 8, 10) || error("BeamBeamKick only supports orders 2, 4, 6, 8, and 10")
+    n_steps >= 1 || error("n_steps of BeamBeamKick must be >= 1")
+    return new{Int(order),Int(n_steps)}(order, n_steps)
+  end
+end
+BeamBeamKick(; order=4, n_steps=10) = BeamBeamKick(order, n_steps)
+Base.show(io::IO, tm::BeamBeamKick) = print(io, "BeamBeamKick(order=", tm.order, ", n_steps=", tm.n_steps, ")")

@@ -120,7 +120,7 @@ function Base.setproperty!(up::UniversalParams, key::Symbol, value)
     end
   elseif key == :L
     if value == 0
-      if !(up.tracking_method isa Exact)
+      if !(up.tracking_method isa Union{Exact,BeamBeamKick})
         # Only tell the user if they had set a different tracking method
         isnothing(up.tracking_method) || @info "Setting tracking_method to Exact for element length set to 0"
         setfield!(up, :tracking_method, Exact())

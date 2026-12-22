@@ -15,6 +15,11 @@ ApertureParams
 BMultipoleParams 
 ```
 
+## BeamBeamParams
+```@docs; canonical=false
+BeamBeamParams
+```
+
 ## BeamlineParams
 ```@docs; canonical=false
 BeamlineParams

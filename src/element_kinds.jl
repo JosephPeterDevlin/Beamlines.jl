@@ -56,9 +56,10 @@ CrabCavity(; L=0f0, kwargs...) = create_element("CrabCavity", SolenoidKick(), L,
 """
     BeamBeam(; L=0f0, kwargs...)
 
-Constructs a `LatElement` with `kind = "BeamBeam"`. The default `tracking_method` is `Implicit()`
-for any `L`. Any `tracking_method` in `kwargs` overrides the default.
+Constructs a `LatElement` with `kind = "BeamBeam"`. The default `tracking_method` is
+`BeamBeamKick()` for any `L`. Any `tracking_method` in `kwargs` overrides the default (e.g.
+`Implicit()` for a beam-beam element defined by `FourPotentialParams`).
 
-See the documentation for `LatElement`.
+See the documentation for `LatElement` and `BeamBeamParams`.
 """
-BeamBeam(; L=0f0, kwargs...) = LatElement(; L=L, kind="BeamBeam", tracking_method=Implicit(), kwargs...) #create_element("BeamBeam", Implicit(), L, kwargs)
+BeamBeam(; L=0f0, kwargs...) = LatElement(; L=L, kind="BeamBeam", tracking_method=BeamBeamKick(), kwargs...)

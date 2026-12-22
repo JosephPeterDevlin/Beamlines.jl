@@ -18,6 +18,7 @@ export AbstractParams,
        MetaParams,
        IgnoreParams,
        IBSParams,
+       BeamBeamParams,
        ApertureAt,
        ApertureShape,
        PhaseRef,
@@ -72,7 +73,7 @@ export AbstractParams,
        IBSModel,
 
        DriftKick, MatrixKick, BendKick, SolenoidKick, Implicit, Exact, 
-        SaganCavity, RK4
+        SaganCavity, RK4, BeamBeamKick
 
 
 using Accessors, 
@@ -125,6 +126,7 @@ include("alignment.jl")
 include("patch.jl")
 include("aperture.jl")
 include("ibs.jl")
+include("beambeam.jl")
 include("misc.jl")
 include("ignore.jl")
 include("keymaps.jl")
