@@ -122,6 +122,11 @@ const PROPERTIES_MAP = Dict{Symbol,Type{<:AbstractParams}}(
 
   :ignore_params => IgnoreParams,
   :ibs_model => IBSParams,
+
+  :sr_wake_z => SRWakeParams,
+  :sr_wake_z_params => SRWakeParams,
+  :sr_wake_sigma => SRWakeParams,
+  :sr_wake_dt => SRWakeParams,
 )
 
 const PARAMS_MAP = Dict{Symbol,Type{<:AbstractParams}}(
@@ -141,4 +146,5 @@ const PARAMS_MAP = Dict{Symbol,Type{<:AbstractParams}}(
   :IgnoreParams => IgnoreParams,
   :InitialBeamlineParams => InitialBeamlineParams,
   :IBSParams => IBSParams,
+  :SRWakeParams => SRWakeParams,
 )

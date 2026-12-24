@@ -18,6 +18,7 @@ export AbstractParams,
        MetaParams,
        IgnoreParams,
        IBSParams,
+       SRWakeParams,
        ApertureAt,
        ApertureShape,
        PhaseRef,
@@ -125,6 +126,7 @@ include("alignment.jl")
 include("patch.jl")
 include("aperture.jl")
 include("ibs.jl")
+include("srwake.jl")
 include("misc.jl")
 include("ignore.jl")
 include("keymaps.jl")

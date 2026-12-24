@@ -12,7 +12,7 @@ function writebl(io::IO, bl::Beamline)
   c = bl.context
   pgs = [ :UniversalParams, :InitialBeamlineParams, :AlignmentParams, :BendParams, :BMultipoleParams, 
           :PatchParams, :ApertureParams, :MapParams, :RFParams, :FourPotentialParams, :EMultipoleParams, :IgnoreParams,
-          :IBSParams]
+          :IBSParams, :SRWakeParams]
   println(io, "Beamline([")
   for ele in bl.line
     print(io, " LatElement(")

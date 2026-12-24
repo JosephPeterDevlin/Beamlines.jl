@@ -70,6 +70,11 @@ PatchParams
 RFParams
 ```
 
+## SRWakeParams
+```@docs; canonical=false
+SRWakeParams
+```
+
 ## UniversalParams 
 ```@docs; canonical=false
 UniversalParams 

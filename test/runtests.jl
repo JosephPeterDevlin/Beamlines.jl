@@ -3786,3 +3786,38 @@ end
   qc = Beamlines.deepcopy_no_beamline(bl.line[1])
   @test qc.fringe_in == HardEdge(cylindrical_dipole=false, max_bmultipole=4)
 end
+
+@testset "SRWakeParams" begin
+  global sr_wake_test(t, p) = t < 0 ? 0.0 : p[1]*cos(p[2]*t)
+  ele = Drift(L=1.0, sr_wake_z=sr_wake_test, sr_wake_z_params=(1e13, 6e10), sr_wake_sigma=1e-12,
+              sr_wake_dt=2e-13)
+  srwp = ele.SRWakeParams
+  @test srwp isa SRWakeParams{typeof(sr_wake_test),Tuple{Float64,Float64},Float64}
+  @test ele.sr_wake_z == sr_wake_test && ele.sr_wake_z_params == (1e13, 6e10)
+  @test ele.sr_wake_sigma == 1e-12 && ele.sr_wake_dt == 2e-13
+  @test Beamlines.isactive(srwp) && !Beamlines.isactive(SRWakeParams())
+  @test isnothing(Drift(L=1.0).SRWakeParams)
+  @test deepcopy(srwp) ≈ srwp && SRWakeParams() ≈ SRWakeParams()
+  for (key, val) in (:sr_wake_z => ((t, p) -> 0.0), :sr_wake_z_params => (1e13, 7e10),
+                     :sr_wake_z_params => nothing, :sr_wake_sigma => 2e-12, :sr_wake_dt => 1e-13)
+    ele2 = deepcopy(ele)
+    setproperty!(ele2, key, val)
+    @test getproperty(ele2, key) == val
+    @test !(ele2.SRWakeParams ≈ srwp)
+  end
+  # Deferred expressions, also in the parameters of the function; scalarize
+  bl = Beamline([ele]; context=Context(w=2e13, sigma=3e-12))
+  ele.sr_wake_z_params = (DefExpr(c -> c.w), 6e10)
+  ele.sr_wake_sigma = DefExpr(c -> c.sigma)
+  d = Beamlines.deval(ele.SRWakeParams, bl.context)
+  @test d ≈ SRWakeParams(sr_wake_test, (2e13, 6e10), 3e-12, 2e-13)
+  bl.context.w = 3e13
+  @test Beamlines.deval(ele.SRWakeParams, bl.context).sr_wake_z_params == (3e13, 6e10)
+  x = ForwardDiff.Dual(1.0, 1.0)
+  @test scalarize(SRWakeParams(sr_wake_test, (x, 2.0), 3*x, 4.0)) ≈
+        SRWakeParams(sr_wake_test, (1.0, 2.0), 3.0, 4.0)
+  # Written lattices (functions are written by name only, as in MapParams)
+  s = sprint(Beamlines.writebl, bl)
+  @test occursin("sr_wake_z=sr_wake_test", s) && occursin("sr_wake_z_params=(3.0e13, 6.0e10)", s)
+  @test occursin("sr_wake_sigma=3.0e-12", s) && occursin("sr_wake_dt=2.0e-13", s)
+end
